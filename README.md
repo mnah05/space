@@ -132,13 +132,6 @@ The worker logs the partition, offset, and text. Because offsets are committed u
 
 ---
 
-## What to take away
-
-- **Share memory by communicating.** The ticket clerk and the ad service both avoid mutexes by giving one goroutine sole ownership of the state.
-- **Message ordering is a design decision.** In `ad-service`, the winner is whoever's bid lands first — an intentional illustration that "first message wins" is a policy, not a default.
-- **Distributed locks are timing problems.** Redlock is only safe when you account for network latency and clock drift, and use a quorum of independent nodes.
-- **At-least-once delivery needs idempotent consumers.** The Kafka worker commits offsets only after handling a message, so restarts never silently skip work.
-
 ## License
 
-No license file is included; the code is provided as learning material.
+No license file is included.
