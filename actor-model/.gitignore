@@ -1,0 +1,10 @@
+# Built binary
+/actor-model
+
+# Test and coverage output
+*.test
+*.out
+coverage.*
+
+# OS files
+.DS_Store
