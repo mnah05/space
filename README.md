@@ -1,6 +1,6 @@
 # learn-space
 
-A collection of small, self-contained Go programs that demonstrate core distributed-systems patterns: the **actor model**, **distributed locking**, and **event-driven messaging**. Each example is written to be read: the code is commented with the reasoning behind the design, and every directory can be run on its own.
+A collection of small, self-contained Go programs that demonstrate core distributed-systems patterns: the **actor model**, **distributed locking**, **event-driven messaging**, and **consistent hashing**. Each example is written to be read: the code is commented with the reasoning behind the design, and every directory can be run on its own.
 
 ```
 .
@@ -9,7 +9,9 @@ A collection of small, self-contained Go programs that demonstrate core distribu
 │   ├── using-hollywood/  #   the same idea with the Hollywood actor framework
 │   └── ad-service/       #   real-time ad auction built from actors
 ├── distributed-locking/  # Redlock implementation on top of 5 Redis nodes
-└── event-driven/         # Kafka producer (HTTP API) + consumer-group worker
+├── event-driven/         # Kafka producer (HTTP API) + consumer-group worker
+├── hashing/              # multi-process cache routed with consistent hashing
+└── gRPC/                 # HTTP-to-gRPC order service
 ```
 
 ## Requirements
@@ -29,7 +31,7 @@ go build ./...     # from the repo root
 go vet ./...
 ```
 
-`actor-model` is a **separate nested module** with its own `go.mod`, so it is excluded from root-level `go build ./...`. Work inside that directory instead (it also ships a `Makefile`).
+`actor-model`, `hashing`, and `gRPC` are **separate nested modules** with their own `go.mod`, so they are excluded from root-level `go build ./...`. Work inside those directories instead; `actor-model` and `gRPC` ship `Makefile`s.
 
 ---
 
@@ -129,6 +131,57 @@ curl -X POST localhost:3000/api/v1/comments \
 ```
 
 The worker logs the partition, offset, and text. Because offsets are committed under the consumer group, restarting the worker resumes where it left off instead of replaying the topic. The worker also marks unparseable messages as consumed so a single bad record cannot block a partition forever, and it shuts down gracefully on `SIGINT`/`SIGTERM`.
+
+---
+
+## 4. Distributed cache — `hashing/`
+
+A multi-process key/value cache. Each node runs its own HTTP server and in-memory map; the client hashes a key with [`lafikl/consistent`](https://github.com/lafikl/consistent) to pick the owner node, then sends `Set`, `Get`, or `Delete` to that node over HTTP.
+
+```sh
+cd hashing
+
+# three terminals:
+go run ./cmd/node -id node-a -addr :8081
+go run ./cmd/node -id node-b -addr :8082
+go run ./cmd/node -id node-c -addr :8083
+
+# fourth terminal:
+go run .
+```
+
+There is **no replication, persistence, TTL, or node discovery** in this version. Adding or removing a node changes key ownership, but existing values stay where they were and are not migrated. See [`hashing/README.md`](hashing/README.md) for the request flow, HTTP API, client errors, and limitations.
+
+---
+
+## 5. HTTP and gRPC orders — `gRPC/`
+
+Two Go services handle order requests. `kitchen` accepts HTTP on port `1000` and calls `orders` over gRPC on port `9000`. The orders service stores data in memory.
+
+```sh
+cd gRPC
+make generate
+make build
+```
+
+Run each service in a separate terminal:
+
+```sh
+make run-orders
+make run-kitchen
+```
+
+Create an order and read a customer's orders through the HTTP API:
+
+```sh
+curl -X POST localhost:1000/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"customer_id":42,"product_id":7,"quantity":3}'
+
+curl 'localhost:1000/orders?customer_id=42'
+```
+
+The numbered comments in `kitchen/main.go`, `orders/grpc.go`, and `orders/service.go` trace the request through the HTTP handler, gRPC handler, and service.
 
 ---
 
