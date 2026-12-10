@@ -24,14 +24,9 @@ A collection of small, self-contained Go programs that demonstrate core distribu
 
 ## Repository layout and modules
 
-The repo root is a Go module (`github.com/learn-space`) that contains `distributed-locking` and `event-driven`:
-
-```sh
-go build ./...     # from the repo root
-go vet ./...
-```
-
-`actor-model`, `hashing`, and `gRPC` are **separate nested modules** with their own `go.mod`, so they are excluded from root-level `go build ./...`. Work inside those directories instead; `actor-model` and `gRPC` ship `Makefile`s.
+Each Go project is a separate module with its own `go.mod` and `go.sum`. Run Go
+commands from the project directory; there is no Go module at the repository
+root. `actor-model` and `gRPC` also ship `Makefile`s.
 
 ---
 
@@ -91,7 +86,8 @@ for p in 6379 6380 6381 6382 6383; do
   docker run -d --rm --name redis-$p -p $p:6379 redis:7
 done
 
-go run ./distributed-locking
+cd distributed-locking
+go run .
 ```
 
 > A single Redis instance with a quorum-of-one is **not** a fault-tolerant lock. The demo uses five so node failures are survivable.

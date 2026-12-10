@@ -11,7 +11,7 @@ import (
 
 	"github.com/IBM/sarama"
 
-	"github.com/learn-space/event-driven/internal/models"
+		"github.com/mnah05/space/event-driven/internal/models"
 )
 
 // groupID identifies this consumer group in Kafka. Offsets are committed under

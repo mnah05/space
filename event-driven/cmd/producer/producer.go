@@ -8,7 +8,7 @@ import (
 	"github.com/IBM/sarama"
 	"github.com/go-chi/chi/v5"
 
-	"github.com/learn-space/event-driven/internal/models"
+		"github.com/mnah05/space/event-driven/internal/models"
 )
 
 type Server struct {
